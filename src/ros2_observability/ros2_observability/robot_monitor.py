@@ -85,6 +85,55 @@ class RobotMonitor(Node):
         # TODO 4: validar JSON, actualizar batería y contabilizar errores.
         # Considerar reinicios del controlador y mensajes malformados.
 
+        try:
+            status = json.loads(msg.data)
+        except (json.JSONDecodeError, TypeError):
+            self.get_logger().warning('Ignoring malformed robot status JSON')
+            return
+
+        if not isinstance(status, dict):
+            self.get_logger().warning('Ignoring robot status that is not a JSON object')
+            return
+
+        battery = status.get('battery')
+        errors = status.get('errors')
+
+        valid_battery = (
+            isinstance(battery, (int, float))
+            and not isinstance(battery, bool)
+            and math.isfinite(battery)
+            and 0.0 <= battery <= 100.0
+        )
+        valid_errors = (
+            isinstance(errors, int)
+            and not isinstance(errors, bool)
+            and errors >= 0
+        )
+
+        if not valid_battery or not valid_errors:
+            self.get_logger().warning(
+                'Ignoring robot status with missing or invalid fields'
+            )
+            return
+
+        BATTERY_PERCENT.set(battery)
+
+        if self.previous_errors is None:
+            # First sample is a baseline; it does not increment counter of errors
+            self.previous_errors = errors
+        elif errors >= self.previous_errors:
+            # Count only increases
+            increase = errors - self.previous_errors
+            if increase > 0:
+                ROBOT_ERRORS.inc(increase)
+            self.previous_errors = errors
+        else:
+            # A lower controller count indicates a reset/restart
+            self.get_logger().info(
+                'Controller error count decreased; treating it as a reset'
+            )
+            self.previous_errors = errors
+
 
 def main(args=None):
     rclpy.init(args=args)
