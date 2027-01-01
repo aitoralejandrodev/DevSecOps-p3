@@ -10,6 +10,20 @@ from prometheus_client import Counter, Gauge, Histogram, start_http_server
 # Ejemplo inicial. TODO 1: definir las demás métricas del README.
 MESSAGES = Counter('ros2_messages_total', 'ROS 2 messages received', ['topic'])
 
+LAST_LINEAR_VELOCITY = Gauge('ros2_linear_velocity_mps', 'Most recently received linear velocity command in meters per second')
+
+LAST_ANGULAR_VELOCITY = Gauge('ros2_angular_velocity_radps', 'Most recently received angular velocity command in radians per second')
+
+INVALID_COMMANDS = Counter('ros2_invalid_commands_total', 'Invalid velocity commands observed')
+
+LAST_COMMAND_TIMESTAMP = Gauge('ros2_last_message_timestamp_seconds', 'Unix timestamp of the most recently received velocity command')
+
+COMMAND_CALLBACK_DURATION = Histogram('ros2_callback_duration_seconds', 'Time spent processing a velocity command callback')
+
+BATTERY_PERCENT = Gauge('ros2_robot_battery_percent', 'Most recently received valid simulated battery percentage')
+
+ROBOT_ERRORS = Counter('ros2_robot_errors_total', 'Increments in the controller error count observed by the monitor')
+
 class RobotMonitor(Node):
     def __init__(self):
         super().__init__('robot_monitor')
