@@ -43,7 +43,9 @@ class RobotMonitor(Node):
         MESSAGES.labels(topic='/cmd_vel')
         MESSAGES.labels(topic='/robot/status')
         # TODO 2: inicializar métricas y estado de seguimiento.
-
+        LAST_LINEAR_VELOCITY.set(float('nan'))
+        LAST_ANGULAR_VELOCITY.set(float('nan'))
+        LAST_COMMAND_TIMESTAMP.set(float('nan'))
         BATTERY_PERCENT.set(float('nan'))
 
         start_http_server(8000, addr='127.0.0.1')
@@ -52,32 +54,31 @@ class RobotMonitor(Node):
     def command_callback(self, msg):
         MESSAGES.labels(topic='/cmd_vel').inc()
         # TODO 3: instrumentar velocidad, timestamp, comandos inválidos y duración.
-        try:
-                    MESSAGES.labels(topic='/cmd_vel').inc()
 
-                    linear = msg.linear.x
-                    angular = msg.angular.z
+        start = time.perf_counter()
 
-                    # These Gauges represent the latest values observed, even if a
-                    # value is invalid. The invalid Counter separately identifies
-                    # commands that fail controller validation.
-                    LINEAR_VELOCITY.set(linear)
-                    ANGULAR_VELOCITY.set(angular)
-                    LAST_COMMAND_TIMESTAMP.set(time.time())
+        linear = msg.linear.x
+        angular = msg.angular.z
 
-                    valid = (
-                        math.isfinite(linear)
-                        and math.isfinite(angular)
-                        and abs(linear) <= 1.0
-                        and abs(angular) <= 2.0
-                    )
+        # These Gauges represent the latest values observed, even if a
+        # value is invalid. The invalid Counter separately identifies
+        # commands that fail controller validation.
+        LAST_LINEAR_VELOCITY.set(linear)
+        LAST_ANGULAR_VELOCITY.set(angular)
+        LAST_COMMAND_TIMESTAMP.set(time.time())
 
-                    if not valid:
-                        INVALID_COMMANDS.inc()
+        valid = (
+            math.isfinite(linear)
+            and math.isfinite(angular)
+            and abs(linear) <= 1.0
+            and abs(angular) <= 2.0
+        )
 
-                finally:
-                    elapsed = time.perf_counter() - started
-                    COMMAND_CALLBACK_DURATION.observe(elapsed)
+        if not valid:
+            INVALID_COMMANDS.inc()
+
+        elapsed = time.perf_counter() - start
+        COMMAND_CALLBACK_DURATION.observe(elapsed)
 
     def status_callback(self, msg):
         MESSAGES.labels(topic='/robot/status').inc()
