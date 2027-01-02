@@ -23,7 +23,9 @@ LAST_COMMAND_TIMESTAMP = Gauge('ros2_last_message_timestamp_seconds',
                                'Unix timestamp of the most recently received velocity command')
 
 COMMAND_CALLBACK_DURATION = Histogram(
-    'ros2_callback_duration_seconds', 'Time spent processing a velocity command callback')
+    'ros2_callback_duration_seconds', 'Time spent processing a velocity command callback',
+    buckets=tuple(i * 1e-6 for i in range(4, 30, 1))
+)
 
 BATTERY_PERCENT = Gauge('ros2_robot_battery_percent',
                         'Most recently received valid simulated battery percentage')
